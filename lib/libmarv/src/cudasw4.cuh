@@ -5,6 +5,7 @@
 #include "hpc_helpers/all_helpers.cuh"
 #include "hpc_helpers/nvtx_markers.cuh"
 #include "hpc_helpers/simple_allocation.cuh"
+#include "hpc_helpers/timers.cuh"
 
 #include "config.hpp"
 #include "dbdata.hpp"
@@ -41,6 +42,31 @@
 #include <string_view>
 #include <optional>
 #include <sstream>
+
+#define cudaStream_t mcStream_t
+
+#define cudaMalloc mcMalloc
+
+#define cudaSuccess mcSuccess
+
+#define cudaError_t mcError_t
+
+#define cudaGetLastError mcGetLastError
+
+#define cudaGetErrorString mcGetErrorString    
+
+#define cudaFree mcFree
+
+// --- [修复开始] 模拟 NVTX 性能分析工具 ---
+namespace nvtx {
+    struct ScopedRange {
+        // 构造函数接收一个名字和一个颜色ID，什么都不做
+        ScopedRange(const char* name, int color) {} 
+        // 析构函数也什么都不做
+        ~ScopedRange() {}
+    };
+}
+// --- [修复结束] ---
 
 namespace cudasw4{
 

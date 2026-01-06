@@ -4,6 +4,15 @@
 #include <cstdint>
 #include <type_traits>
 
+#define cudaStream_t mcStream_t
+#define cudaMalloc mcMalloc
+#define cudaSuccess mcSuccess
+#define cudaError_t mcError_t
+
+#ifndef __grid_constant__
+#define __grid_constant__ const
+#endif
+
 namespace cudasw4{
 
 //MODIFY AT OWN RISK
@@ -14,8 +23,8 @@ using ReferenceIdT = std::int32_t;
 //data type for length of of both query sequences and databases sequences
 using SequenceLengthT = std::int32_t;
 
-static_assert(std::is_same_v<ReferenceIdT, std::int32_t>, "unexpected reference type");
-static_assert(std::is_same_v<SequenceLengthT, std::int32_t>, "unexpected sequence length type");
+static_assert(std::is_same<ReferenceIdT, std::int32_t>::value, "unexpected reference type");
+static_assert(std::is_same<SequenceLengthT, std::int32_t>::value, "unexpected sequence length type");
 
 struct MaxSequencesInDB{
     static constexpr ReferenceIdT value(){

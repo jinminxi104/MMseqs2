@@ -1,7 +1,16 @@
 #ifndef HELPERS_SIMPLE_ALLOCATION_CUH
 #define HELPERS_SIMPLE_ALLOCATION_CUH
 
-#ifdef __NVCC__
+#define cudaStream_t mcStream_t
+#define cudaMalloc mcMalloc
+#define cudaSuccess mcSuccess
+#define cudaError_t mcError_t
+#define cudaGetLastError mcGetLastError
+#define cudaGetErrorString mcGetErrorString
+#define cudaFree mcFree
+
+
+#ifdef __MACACC__
 
     #include <cassert>
     #include <iostream>

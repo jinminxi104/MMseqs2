@@ -256,7 +256,11 @@ endif ()
 if (ENABLE_CUDA)
     find_package(CUDAToolkit REQUIRED)
     target_compile_definitions(mmseqs-framework PUBLIC -DHAVE_CUDA=1)
-    target_link_libraries(mmseqs-framework marv)
+    target_link_libraries(mmseqs-framework marv
+			-L/opt/maca/lib 
+			-lmccompiler 
+			-lmcruntime
+			-lruntime_cu)
     if (FORCE_STATIC_DEPS)
         # link to rt explicitly so it doesn't get statically compiled and adds GLIBC_PRIVATE symbols
         target_link_libraries(mmseqs-framework rt)
@@ -270,7 +274,8 @@ if (ENABLE_CUDA)
         endforeach ()
         set_target_properties(CUDA::cudart_static_deps PROPERTIES INTERFACE_LINK_LIBRARIES "${FILTERED_LIBRARIES}")
     endif ()
-    target_link_libraries(mmseqs-framework CUDA::cudart_static)
+    target_link_libraries(mmseqs-framework CUDA::cudart)
+	#target_link_libraries(mmseqs-framework CUDA::cudart_static)
 endif ()
 
 if (NOT FRAMEWORK_ONLY)

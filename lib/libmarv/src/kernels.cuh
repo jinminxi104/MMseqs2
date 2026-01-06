@@ -745,7 +745,8 @@ void __launch_bounds__(32,16) GaplessFilter_float_many_pass(
     for (int i=0; i<numRegs; i++) penalty_here_array[i] = ZERO;
 
     const size_t base_3 = size_t(blockIdx.x)*size_t(getPaddedQueryLength(queryLength) / 2);
-    float2* devTempHcol = &devTempHcol2[base_3];
+    //float2* devTempHcol = &devTempHcol2[base_3];
+	float2* devTempHcol = const_cast<float2*>(&devTempHcol2[base_3]);
 
     //H_temp_out = __floats2half2_rn(NEGINFINITY,NEGINFINITY);
     H_temp_out.x = -1000; H_temp_out.y = -1000;

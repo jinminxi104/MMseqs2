@@ -17,7 +17,11 @@
 // #endif
 
 #include "hpc_helpers.h"
-
+#ifdef __MACACC__
+#define __CUDACC__
+#else
+#undef __CUDACC__
+#endif
 // error checking
 #ifdef __CUDACC__
     #define CUERR {                                                            \
@@ -40,9 +44,50 @@
 #define H2H (cudaMemcpyHostToHost)
 #define D2D (cudaMemcpyDeviceToDevice)
 
+
+#ifdef __CUDACC__
+#include <device_functions.h>
+#include <device_atomic_functions.h>
+#endif
+
+#define cudaStream_t mcStream_t
+
+#define cudaMalloc mcMalloc
+
+#define cudaSuccess mcSuccess
+
+#define cudaError_t mcError_t
+
+#define cudaGetLastError mcGetLastError
+
+#define cudaGetErrorString mcGetErrorString 
+
+#define cudaFree mcFree
+
+#define cudaEvent_t mcEvent_t
+
+#define cudaGetDevice mcGetDevice
+
+#define cudaSetDevice mcSetDevice
+
+#define cudaEventDestroy mcEventDestroy
+
+#define cudaEventRecord mcEventRecord
+
+#define cudaEventSynchronize mcEventSynchronize
+
+#define cudaEventElapsedTime mcEventElapsedTime
+
+#define cudaEventCreate mcEventCreate
+
+#define cudaMemGetInfo mcMemGetInfo
+
+
+
 // cross platform classifiers
 #ifdef __CUDACC__
     #define HOSTDEVICEQUALIFIER  __host__ __device__
+
 #else
     #define HOSTDEVICEQUALIFIER
 #endif
@@ -86,7 +131,7 @@
         std::uint64_t compare,
         std::uint64_t val)
     {
-        return atomicCAS(
+			return atomicCAS(
             reinterpret_cast<unsigned long long int*>(address),
             static_cast<unsigned long long int>(compare),
             static_cast<unsigned long long int>(val));
@@ -96,7 +141,7 @@
     DEVICEQUALIFIER INLINEQUALIFIER
     std::uint64_t atomicAdd(std::uint64_t* address, std::uint64_t val)
     {
-        return atomicAdd(
+			return atomicAdd(
             reinterpret_cast<unsigned long long int*>(address),
             static_cast<unsigned long long int>(val));
     }
@@ -105,7 +150,7 @@
     DEVICEQUALIFIER INLINEQUALIFIER
     std::uint64_t atomicExch(std::uint64_t* address, std::uint64_t val)
     {
-        return atomicExch(
+			return atomicExch(
             reinterpret_cast<unsigned long long int*>(address),
             static_cast<unsigned long long int>(val));
     }

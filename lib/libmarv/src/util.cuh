@@ -8,6 +8,10 @@
 #include <thrust/sequence.h>
 #include <thrust/fill.h>
 
+#define cudaStream_t mcStream_t
+#define cudaMalloc mcMalloc
+#define cudaSuccess mcSuccess
+#define cudaError_t mcError_t
 
 
 namespace cudasw4{
@@ -144,11 +148,11 @@ private:
 //Call cudaSetDevice on destruction
 struct RevertDeviceId{
     RevertDeviceId(){
-        cudaGetDevice(&id);
+        mcGetDevice(&id);
     }
     RevertDeviceId(int id_) : id(id_){}
     ~RevertDeviceId(){
-        cudaSetDevice(id);
+        mcSetDevice(id);
     }
     int id;
 };
@@ -188,13 +192,13 @@ struct TopNMaximaArray{
 
     void setAllScoresToZero(cudaStream_t stream){
         thrust::fill(
-            thrust::cuda::par_nosync.on(stream),
+            thrust::mc::par_nosync.on(stream),
             d_scores,
             d_scores + size,
             0
         );
         thrust::sequence(
-            thrust::cuda::par_nosync.on(stream),
+            thrust::mc::par_nosync.on(stream),
             d_indices,
             d_indices + size,
             ReferenceIdT(0)
@@ -246,19 +250,19 @@ struct TopNMaximaArrayWithExtra{
 
     void setAllScoresToZero(cudaStream_t stream){
         thrust::fill(
-            thrust::cuda::par_nosync.on(stream),
+            thrust::mc::par_nosync.on(stream),
             d_scores,
             d_scores + size,
             0
         );
         thrust::sequence(
-            thrust::cuda::par_nosync.on(stream),
+            thrust::mc::par_nosync.on(stream),
             d_indices,
             d_indices + size,
             ReferenceIdT(0)
         );
         thrust::fill(
-            thrust::cuda::par_nosync.on(stream),
+            thrust::mc::par_nosync.on(stream),
             d_extras,
             d_extras + size,
             ExtraData{}

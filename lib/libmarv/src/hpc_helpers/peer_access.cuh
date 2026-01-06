@@ -1,7 +1,7 @@
 #ifndef HELPERS_PEER_ACCESS_CUH
 #define HELPERS_PEER_ACCESS_CUH
 
-#ifdef __NVCC__
+#ifdef __MACACC__
 
     #include <cassert>
     #include <iostream>

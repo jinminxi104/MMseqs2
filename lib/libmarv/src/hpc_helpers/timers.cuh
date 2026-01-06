@@ -5,6 +5,29 @@
 #include <ostream>
 #include <iostream>
 
+#define cudaStream_t mcStream_t
+
+#define cudaMalloc mcMalloc
+
+#define cudaSuccess mcSuccess
+
+#define cudaError_t mcError_t
+
+#define cudaGetLastError mcGetLastError
+
+#define cudaGetErrorString mcGetErrorString    
+
+#define cudaFree mcFree
+#define cudaEvent_t mcEvent_t
+#define cudaGetDevice mcGetDevice
+#define cudaSetDevice mcSetDevice
+#define cudaEventDestroy mcEventDestroy
+#define cudaEventRecord mcEventRecord
+#define cudaEventSynchronize mcEventSynchronize
+#define cudaEventElapsedTime mcEventElapsedTime
+#define cudaEventCreate mcEventCreate
+
+
 
 namespace helpers {
 
@@ -107,7 +130,7 @@ namespace helpers {
     };
 
 
-    #ifdef __CUDACC__
+    #ifdef __MACACC__
 
     class GpuTimer{
     public:

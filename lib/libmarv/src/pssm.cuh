@@ -10,6 +10,11 @@
 #include <vector>
 #include <cassert>
 
+#define cudaStream_t mcStream_t
+#define cudaMalloc mcMalloc
+#define cudaSuccess mcSuccess
+#define cudaError_t mcError_t
+
 namespace cudasw4{
 
 template<class T>
@@ -172,11 +177,11 @@ struct GpuPSSM{
         alphabetSize = rhs.alphabetSize;
         queryLength = rhs.queryLength;
         data.resize(rhs.data.size());
-        cudaMemcpyAsync(
+        mcMemcpyAsync(
             data.data(), 
             rhs.data.data(), 
             sizeof(int) * rhs.data.size(), 
-            cudaMemcpyHostToDevice, 
+            mcMemcpyHostToDevice, 
             stream
         ); CUERR
     }
@@ -297,7 +302,7 @@ struct GpuPermutedPSSMforGapless{
 
         data.resize(sizeof(T) * alphabetSize * tileSize * numTiles);
         //init with 0 so oob elements won't contribute to the score
-        cudaMemsetAsync(data.data(), 0, sizeof(char) * data.size(), stream);
+        mcMemsetAsync(data.data(), 0, sizeof(char) * data.size(), stream);
     }
 
 
@@ -371,7 +376,7 @@ struct GpuPermutedPSSMforSW{
 
         data.resize(sizeof(T) * alphabetSize * tileSize * numTiles);
         //init with 0 so oob elements won't contribute to the score
-        cudaMemsetAsync(data.data(), 0, sizeof(char) * data.size(), stream);
+        mcMemsetAsync(data.data(), 0, sizeof(char) * data.size(), stream);
     }
 
     template<class T>

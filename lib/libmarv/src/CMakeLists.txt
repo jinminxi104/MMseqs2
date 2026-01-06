@@ -8,8 +8,8 @@ set(LIBRARY_ONLY 0 CACHE BOOL "Do not build executables")
 
 set(NVCC_FLAGS)
 list(APPEND NVCC_FLAGS --extended-lambda)
-list(APPEND NVCC_FLAGS --expt-relaxed-constexpr)
-list(APPEND NVCC_FLAGS -rdc=true)
+#list(APPEND NVCC_FLAGS --expt-relaxed-constexpr)
+#list(APPEND NVCC_FLAGS -rdc=true)
 string(TOLOWER "${CMAKE_BUILD_TYPE}" BUILD_TYPE_LOWER)
 if(BUILD_TYPE_LOWER STREQUAL "debug" OR BUILD_TYPE_LOWER STREQUAL "relwithdebinfo")
     list(APPEND NVCC_FLAGS -lineinfo)
@@ -38,7 +38,7 @@ add_library(marv ${ALIGN_SOURCES} marv.cu marv.h)
 target_compile_options(marv PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:${NVCC_FLAGS}>)
 set_target_properties(marv
     PROPERTIES
-        CUDA_SEPARABLE_COMPILATION ON
+	CUDA_SEPARABLE_COMPILATION OFF
         CUDA_RESOLVE_DEVICE_SYMBOLS ON
 )
 target_compile_definitions(marv PRIVATE NO_NVTOOLSEXT)
@@ -51,10 +51,10 @@ if (NOT LIBRARY_ONLY)
     add_executable(align ${ALIGN_SOURCES} main.cu options.cpp sequence_io.cpp)
     target_compile_options(align PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:${NVCC_FLAGS_OMP}>)
     target_link_libraries(align ZLIB::ZLIB CUDA::nvToolsExt OpenMP::OpenMP_CXX)
-    set_target_properties(align PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
+	set_target_properties(align PROPERTIES CUDA_SEPARABLE_COMPILATION OFF)
     
     add_executable(makedb makedb.cpp sequence_io.cpp dbdata.cpp)
     target_compile_options(makedb PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:${NVCC_FLAGS_OMP}>)
     target_link_libraries(makedb ZLIB::ZLIB OpenMP::OpenMP_CXX)
-    set_target_properties(makedb PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
+	set_target_properties(makedb PROPERTIES CUDA_SEPARABLE_COMPILATION OFF)
 endif()

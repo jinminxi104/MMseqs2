@@ -4,6 +4,10 @@
 #include <cctype>
 #include <cstring>
 
+#define __CUDACC__
+
+#include "cuda_runtime.h"
+
 namespace cudasw4{
 
 struct ConvertAA_20{

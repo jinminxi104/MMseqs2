@@ -1,6 +1,11 @@
 #ifndef PSSM_KERNELS_CUH
 #define PSSM_KERNELS_CUH
 
+// 兼容性补丁：如果编译器不支持 __grid_constant__，就把它定义为空
+#ifndef __grid_constant__
+#define __grid_constant__ const
+#endif
+
 #include <cuda_fp16.h>
 
 #include <map>
@@ -200,7 +205,7 @@ namespace hardcodedzero{
         __grid_constant__ const SequenceLengthT queryLength,
         __grid_constant__ const PSSM_2D_View<ScoreType> strided_PSSM
     ) {
-        if constexpr (std::is_same_v<ScoreType, short2>) {
+        if constexpr (std::is_same<ScoreType, short2>::value) {
             #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 900
             return;
             #endif
@@ -609,7 +614,7 @@ namespace hardcodedzero{
         __grid_constant__ float2* const multiTileTempStorage,
         __grid_constant__ const size_t tempStorageElementsPerGroup
     ) {
-        if constexpr (std::is_same_v<ScoreType, short2>) {
+        if constexpr (std::is_same<ScoreType, short2>::value) {
             #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 900
             return;
             #endif
@@ -639,7 +644,8 @@ namespace hardcodedzero{
         const int numGroupsInGrid = (blockDim.x * gridDim.x) / group_size;
         
         const size_t groupTempStorageOffset = idOfGroupInGrid * tempStorageElementsPerGroup;
-        float2* const groupTempStorage = multiTileTempStorage + groupTempStorageOffset;
+        //float2* const groupTempStorage = multiTileTempStorage + groupTempStorageOffset;
+		float2* const groupTempStorage = const_cast<float2*>(multiTileTempStorage + groupTempStorageOffset);
         
         const int numTiles = SDIV(queryLength, 2 * group_size * numRegs);
 
@@ -1303,7 +1309,7 @@ namespace kernelparamzero{
         __grid_constant__ const PSSM_2D_View<ScoreType> strided_PSSM,
         __grid_constant__ const ScoreType zero
     ) {
-        if constexpr (std::is_same_v<ScoreType, short2>) {
+        if constexpr (std::is_same<ScoreType, short2>::value) {
             #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 900
             return;
             #endif
@@ -1692,7 +1698,7 @@ namespace kernelparamzero{
         __grid_constant__ const size_t tempStorageElementsPerGroup,
         __grid_constant__ const ScoreType zero
     ) {
-        if constexpr (std::is_same_v<ScoreType, short2>) {
+        if constexpr (std::is_same<ScoreType, short2>::value) {
             #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 900
             return;
             #endif
@@ -1722,7 +1728,8 @@ namespace kernelparamzero{
         const int numGroupsInGrid = (blockDim.x * gridDim.x) / group_size;
         
         const size_t groupTempStorageOffset = idOfGroupInGrid * tempStorageElementsPerGroup;
-        float2* const groupTempStorage = multiTileTempStorage + groupTempStorageOffset;
+		//const float2* const groupTempStorage = multiTileTempStorage + groupTempStorageOffset;
+		float2* const groupTempStorage = const_cast<float2*>(multiTileTempStorage + groupTempStorageOffset);
         
         const int numTiles = SDIV(queryLength, 2 * group_size * numRegs);
 
