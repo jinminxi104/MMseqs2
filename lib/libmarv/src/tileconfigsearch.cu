@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <vector>
 #include <iostream>
+#include <cstdlib>
 
 #include "options.hpp"
 #include "cudasw4.cuh"
@@ -46,6 +47,40 @@ std::ostream& operator<<(std::ostream& os, const BenchmarkDataSW& data){
         << " " << data.dpx << " " << int(data.kernelApproach) << " " << data.gcups;
     return os;
 }
+
+namespace {
+
+inline bool envFlagEnabled(const char* value){
+    if (value == nullptr || value[0] == '\0') {
+        return false;
+    }
+    return !(value[0] == '0' && value[1] == '\0');
+}
+
+inline bool shouldEnableDpx(){
+    if (envFlagEnabled(std::getenv("MMSEQS_DISABLE_DPX"))) {
+        return false;
+    }
+    if (envFlagEnabled(std::getenv("MMSEQS_ENABLE_DPX"))) {
+        return true;
+    }
+#if defined(__MACACC__)
+    return false;
+#else
+    return true;
+#endif
+}
+
+inline bool supportsDpxOnDevice(int deviceId){
+    if (!shouldEnableDpx()) {
+        return false;
+    }
+    int ccMajor = 0;
+    cudaDeviceGetAttribute(&ccMajor, cudaDevAttrComputeCapabilityMajor, deviceId);
+    return ccMajor >= 9;
+}
+
+} // namespace
 
 
 void gapless_search(){
@@ -205,10 +240,7 @@ void gapless_search(){
         auto resultNoDpx = execute(kernelApproach, false);
         allBenchmarkData.insert(allBenchmarkData.end(), resultNoDpx.begin(), resultNoDpx.end());
 
-        int ccMajor = 0;
-        cudaDeviceGetAttribute(&ccMajor, cudaDevAttrComputeCapabilityMajor, 0);
-        const bool supportsDPX = ccMajor >= 9;
-        if(supportsDPX){
+        if(supportsDpxOnDevice(0)){
             auto resultDpx = execute(kernelApproach, true);
             allBenchmarkData.insert(allBenchmarkData.end(), resultDpx.begin(), resultDpx.end());
         }
@@ -386,10 +418,7 @@ void sw_search(){
         auto resultNoDpx = execute(false);
         allBenchmarkData.insert(allBenchmarkData.end(), resultNoDpx.begin(), resultNoDpx.end());
 
-        int ccMajor = 0;
-        cudaDeviceGetAttribute(&ccMajor, cudaDevAttrComputeCapabilityMajor, 0);
-        const bool supportsDPX = ccMajor >= 9;
-        if(supportsDPX){
+        if(supportsDpxOnDevice(0)){
             auto resultDpx = execute(true);
             allBenchmarkData.insert(allBenchmarkData.end(), resultDpx.begin(), resultDpx.end());
         }

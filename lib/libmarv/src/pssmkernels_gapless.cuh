@@ -40,6 +40,32 @@ namespace cg = cooperative_groups;
 
 namespace cudasw4{
 
+template<typename KernelT>
+inline void setKernelDynamicSmemIfNeeded(KernelT kernel, int smem, std::map<int, bool>& isSet){
+    if (smem <= 48 * 1024) {
+        return;
+    }
+
+    int deviceId = 0;
+    cudaGetDevice(&deviceId); CUERR;
+    if (isSet[deviceId]) {
+        return;
+    }
+
+    cudaError_t status = cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem);
+#ifdef __MACACC__
+    // Some MACA kernels reject this attribute; fallback to default shared-memory limit.
+    if (status == cudaErrorInvalidValue) {
+        cudaGetLastError();
+        return;
+    }
+#endif
+    if (status != cudaSuccess) {
+        CUERR;
+    }
+    isSet[deviceId] = true;
+}
+
 
 
 
@@ -417,14 +443,7 @@ namespace hardcodedzero{
 
         auto setSmemKernelAttribute = [&](){
             static std::map<int, bool> isSet;
-            if(smem > 48*1024){
-                int deviceId;
-                cudaGetDevice(&deviceId); CUERR;
-                if(!isSet[deviceId]){
-                    cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem); CUERR;
-                    isSet[deviceId] = true;
-                }
-            }
+            setKernelDynamicSmemIfNeeded(kernel, smem, isSet);
         };
         setSmemKernelAttribute();
 
@@ -968,14 +987,7 @@ namespace hardcodedzero{
 
         auto setSmemKernelAttribute = [&](){
             static std::map<int, bool> isSet;
-            if(smem > 48*1024){
-                int deviceId;
-                cudaGetDevice(&deviceId); CUERR;
-                if(!isSet[deviceId]){
-                    cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem); CUERR;
-                    isSet[deviceId] = true;
-                }
-            }
+            setKernelDynamicSmemIfNeeded(kernel, smem, isSet);
         };
         setSmemKernelAttribute();
 
@@ -1499,14 +1511,7 @@ namespace kernelparamzero{
 
         auto setSmemKernelAttribute = [&](){
             static std::map<int, bool> isSet;
-            if(smem > 48*1024){
-                int deviceId;
-                cudaGetDevice(&deviceId); CUERR;
-                if(!isSet[deviceId]){
-                    cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem); CUERR;
-                    isSet[deviceId] = true;
-                }
-            }
+            setKernelDynamicSmemIfNeeded(kernel, smem, isSet);
         };
         setSmemKernelAttribute();
 
@@ -2052,14 +2057,7 @@ namespace kernelparamzero{
 
         auto setSmemKernelAttribute = [&](){
             static std::map<int, bool> isSet;
-            if(smem > 48*1024){
-                int deviceId;
-                cudaGetDevice(&deviceId); CUERR;
-                if(!isSet[deviceId]){
-                    cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem); CUERR;
-                    isSet[deviceId] = true;
-                }
-            }
+            setKernelDynamicSmemIfNeeded(kernel, smem, isSet);
         };
         setSmemKernelAttribute();
 

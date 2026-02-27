@@ -45,7 +45,7 @@
 #define D2D (cudaMemcpyDeviceToDevice)
 
 
-#ifdef __CUDACC__
+#if defined(__MACACC__) || defined(__CUDACC__)
 #include <device_functions.h>
 #include <device_atomic_functions.h>
 #endif
@@ -155,7 +155,7 @@
             static_cast<unsigned long long int>(val));
     }
 
-    #if __CUDA_ARCH__ > 300
+    #if defined(__CUDA_ARCH__) && (__CUDA_ARCH__ > 300)
 
     // Min
     DEVICEQUALIFIER INLINEQUALIFIER

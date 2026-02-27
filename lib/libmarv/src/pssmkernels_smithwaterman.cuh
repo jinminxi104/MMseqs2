@@ -602,7 +602,17 @@ void call_amino_gpu_localAlignmentKernel_affinegap_floatOrInt_pssm_singletile(
             int deviceId;
             cudaGetDevice(&deviceId); CUERR;
             if(!isSet[deviceId]){
-                cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem); CUERR;
+                cudaError_t status = cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem);
+#ifdef __MACACC__
+                // Some MACA kernels reject this attribute; fallback to default shared-memory limit.
+                if (status == cudaErrorInvalidValue) {
+                    cudaGetLastError();
+                    return;
+                }
+#endif
+                if (status != cudaSuccess) {
+                    CUERR;
+                }
                 isSet[deviceId] = true;
             }
         }
@@ -617,10 +627,10 @@ void call_amino_gpu_localAlignmentKernel_affinegap_floatOrInt_pssm_singletile(
         devOffsets,
         devLengths,
         d_indices,
-        numAlignments,       
+        numAlignments,
         queryLength,
         strided_PSSM,
-        gapopenscore, 
+        gapopenscore,
         gapextendscore
     ); CUERR;
 }
@@ -1721,7 +1731,17 @@ void call_amino_gpu_localAlignmentKernel_affinegap_floatOrInt_pssm_multitile(
             int deviceId;
             cudaGetDevice(&deviceId); CUERR;
             if(!isSet[deviceId]){
-                cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem); CUERR;
+                cudaError_t status = cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem);
+#ifdef __MACACC__
+                // Some MACA kernels reject this attribute; fallback to default shared-memory limit.
+                if (status == cudaErrorInvalidValue) {
+                    cudaGetLastError();
+                    return;
+                }
+#endif
+                if (status != cudaSuccess) {
+                    CUERR;
+                }
                 isSet[deviceId] = true;
             }
         }
@@ -1736,10 +1756,10 @@ void call_amino_gpu_localAlignmentKernel_affinegap_floatOrInt_pssm_multitile(
         devOffsets,
         devLengths,
         d_indices,
-        numAlignments,       
+        numAlignments,
         queryLength,
         strided_PSSM,
-        gapopenscore, 
+        gapopenscore,
         gapextendscore,
         tempStorage,
         tempBytesPerGroup

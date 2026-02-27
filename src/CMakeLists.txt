@@ -254,14 +254,36 @@ if (HAVE_GPROF)
 endif ()
 
 if (ENABLE_CUDA)
-    find_package(CUDAToolkit REQUIRED)
+    set(MACA_PATH "$ENV{MACA_PATH}")
+    if (NOT MACA_PATH)
+        set(MACA_PATH "/opt/maca")
+    endif ()
+    set(CUCC_PATH "$ENV{CUCC_PATH}")
+    if (NOT CUCC_PATH)
+        set(CUCC_PATH "${MACA_PATH}/tools/cu-bridge")
+    endif ()
+    set(MACA_LIB_DIR "${MACA_PATH}/lib")
+    set(HAVE_MACA_RUNTIME 0)
+    if (EXISTS "${MACA_LIB_DIR}/libruntime_cu.so" OR EXISTS "${MACA_LIB_DIR}/libruntime_cu.a")
+        set(HAVE_MACA_RUNTIME 1)
+    endif ()
+
+    if (NOT HAVE_MACA_RUNTIME)
+        find_package(CUDAToolkit REQUIRED)
+    else ()
+        message("-- Found MACA runtime in ${MACA_LIB_DIR}, skip CUDAToolkit lookup")
+    endif ()
+
     target_compile_definitions(mmseqs-framework PUBLIC -DHAVE_CUDA=1)
-    target_link_libraries(mmseqs-framework marv
-			-L/opt/maca/lib 
-			-lmccompiler 
-			-lmcruntime
-			-lruntime_cu)
-    if (FORCE_STATIC_DEPS)
+
+    target_include_directories(mmseqs-framework PUBLIC
+            "${MACA_PATH}/include"
+            "${MACA_PATH}/include/mcr"
+            "${CUCC_PATH}/include")
+
+    target_link_directories(mmseqs-framework PUBLIC "${MACA_LIB_DIR}")
+    target_link_libraries(mmseqs-framework marv)
+    if (FORCE_STATIC_DEPS AND NOT HAVE_MACA_RUNTIME)
         # link to rt explicitly so it doesn't get statically compiled and adds GLIBC_PRIVATE symbols
         target_link_libraries(mmseqs-framework rt)
         # remove librt.a which introduces GLIBC_PRIVATE symbols
@@ -274,7 +296,15 @@ if (ENABLE_CUDA)
         endforeach ()
         set_target_properties(CUDA::cudart_static_deps PROPERTIES INTERFACE_LINK_LIBRARIES "${FILTERED_LIBRARIES}")
     endif ()
-    target_link_libraries(mmseqs-framework CUDA::cudart)
+    if (NOT HAVE_MACA_RUNTIME)
+        target_link_libraries(mmseqs-framework CUDA::cudart)
+    endif ()
+    # Keep these MACA runtime libraries at the end to avoid unresolved symbols.
+    target_link_libraries(mmseqs-framework runtime_cu symbol_cu mccompiler mcruntime)
+    set(MACA_ENABLE_NO_PIE ON CACHE BOOL "Enable -no-pie for MACA CUDA builds")
+    if (MACA_ENABLE_NO_PIE)
+        append_target_property(mmseqs-framework LINK_FLAGS -no-pie)
+    endif ()
 	#target_link_libraries(mmseqs-framework CUDA::cudart_static)
 endif ()
 

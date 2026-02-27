@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <vector>
 #include <string>
+#include <cstdlib>
 
 namespace cudasw4{
 
@@ -214,24 +215,92 @@ namespace cudasw4{
     }
 
     __inline__
+    bool envFlagEnabledGapless(const char* value){
+        if (value == nullptr || value[0] == '\0') {
+            return false;
+        }
+        return !(value[0] == '0' && value[1] == '\0');
+    }
+
+    __inline__
+    bool shouldEnableDPXKernelsGapless(){
+        if (envFlagEnabledGapless(std::getenv("MMSEQS_DISABLE_DPX"))) {
+            return false;
+        }
+        if (envFlagEnabledGapless(std::getenv("MMSEQS_ENABLE_DPX"))) {
+            return true;
+        }
+#if defined(__MACACC__)
+        return false;
+#else
+        return true;
+#endif
+    }
+
+    __inline__
+    int getGaplessKernelSharedMemLimitBytes(int deviceId){
+        int limitBytes = 48 * 1024;
+        int queriedLimit = 0;
+        cudaError_t status = cudaDeviceGetAttribute(&queriedLimit, cudaDevAttrMaxSharedMemoryPerBlock, deviceId);
+        if (status == cudaSuccess && queriedLimit > 0) {
+            limitBytes = queriedLimit;
+        } else {
+            cudaGetLastError();
+        }
+        return limitBytes;
+    }
+
+    __inline__
+    int estimateGaplessKernelSharedMemBytes(const GaplessKernelConfig& config){
+        constexpr int numRowsPSSM = 21;
+        constexpr int scoreTypeBytes = 4;
+        const int numColumnsPSSM = std::max(config.groupsize, 8) * config.numRegs;
+        return numRowsPSSM * numColumnsPSSM * scoreTypeBytes;
+    }
+
+    __inline__
+    void filterGaplessConfigsBySharedMem(std::vector<GaplessKernelConfig>& configs, int deviceId){
+        const int sharedMemLimitBytes = getGaplessKernelSharedMemLimitBytes(deviceId);
+        configs.erase(
+            std::remove_if(
+                configs.begin(),
+                configs.end(),
+                [sharedMemLimitBytes](const GaplessKernelConfig& config){
+                    return estimateGaplessKernelSharedMemBytes(config) > sharedMemLimitBytes;
+                }
+            ),
+            configs.end()
+        );
+    }
+
+    __inline__
     std::vector<GaplessKernelConfig> getOptimalKernelConfigs_gapless(int deviceId){
         int ccMajor = 0;
         int ccMinor = 0;
         cudaDeviceGetAttribute(&ccMajor, cudaDevAttrComputeCapabilityMajor, deviceId);
         cudaDeviceGetAttribute(&ccMinor, cudaDevAttrComputeCapabilityMinor, deviceId);
+        const bool allowDPX = shouldEnableDPXKernelsGapless();
 
         std::vector<GaplessKernelConfig> configs;
 
-        if(ccMajor == 7 && ccMinor == 5){
+        if(ccMajor == 7){
             configs = getOptimalKernelConfigs_gapless_sm75();
-        }else if(ccMajor == 8 && ccMinor == 0){
-            configs = getOptimalKernelConfigs_gapless_sm80();
-        }else if(ccMajor == 8 && ccMinor == 9){
+        }else if(ccMajor == 8 && ccMinor >= 9){
             configs = getOptimalKernelConfigs_gapless_sm89();
+        }else if(ccMajor == 8){
+            configs = getOptimalKernelConfigs_gapless_sm80();
         }else if(ccMajor == 9 && ccMinor == 0){
-            configs = getOptimalKernelConfigs_gapless_sm90();
+            configs = allowDPX ? getOptimalKernelConfigs_gapless_sm90() : getOptimalKernelConfigs_gapless_sm89();
+        }else if(ccMajor >= 10){
+            configs = allowDPX ? getOptimalKernelConfigs_gapless_sm90() : getOptimalKernelConfigs_gapless_sm89();
         }else{
             configs = getOptimalKernelConfigs_gapless_default();
+        }
+
+        filterGaplessConfigsBySharedMem(configs, deviceId);
+        if (configs.empty()) {
+            configs = getOptimalKernelConfigs_gapless_sm75();
+            filterGaplessConfigsBySharedMem(configs, deviceId);
         }
 
         return configs;

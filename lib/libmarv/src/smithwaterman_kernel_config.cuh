@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <vector>
 #include <string>
+#include <cstdlib>
 
 namespace cudasw4{
 
@@ -188,22 +189,48 @@ namespace cudasw4{
     }
 
     __inline__
+    bool envFlagEnabledSW(const char* value){
+        if (value == nullptr || value[0] == '\0') {
+            return false;
+        }
+        return !(value[0] == '0' && value[1] == '\0');
+    }
+
+    __inline__
+    bool shouldEnableDPXKernelsSW(){
+        if (envFlagEnabledSW(std::getenv("MMSEQS_DISABLE_DPX"))) {
+            return false;
+        }
+        if (envFlagEnabledSW(std::getenv("MMSEQS_ENABLE_DPX"))) {
+            return true;
+        }
+#if defined(__MACACC__)
+        return false;
+#else
+        return true;
+#endif
+    }
+
+    __inline__
     std::vector<SmithWatermanKernelConfig> getOptimalKernelConfigs_SW(int deviceId){
         int ccMajor = 0;
         int ccMinor = 0;
         cudaDeviceGetAttribute(&ccMajor, cudaDevAttrComputeCapabilityMajor, deviceId);
         cudaDeviceGetAttribute(&ccMinor, cudaDevAttrComputeCapabilityMinor, deviceId);
+        const bool allowDPX = shouldEnableDPXKernelsSW();
 
         std::vector<SmithWatermanKernelConfig> configs;
         
-        if(ccMajor == 7 && ccMinor == 5){
+        if(ccMajor == 7){
             configs = getOptimalKernelConfigs_SW_sm75();
-        }else if(ccMajor == 8 && ccMinor == 0){
-            configs = getOptimalKernelConfigs_SW_sm80();
-        }else if(ccMajor == 8 && ccMinor == 9){
+        }else if(ccMajor == 8 && ccMinor >= 9){
             configs = getOptimalKernelConfigs_SW_sm89();
+        }else if(ccMajor == 8){
+            configs = getOptimalKernelConfigs_SW_sm80();
         }else if(ccMajor == 9 && ccMinor == 0){
-            configs = getOptimalKernelConfigs_SW_sm90();
+            configs = allowDPX ? getOptimalKernelConfigs_SW_sm90() : getOptimalKernelConfigs_SW_sm89();
+        }else if(ccMajor >= 10){
+            configs = allowDPX ? getOptimalKernelConfigs_SW_sm90() : getOptimalKernelConfigs_SW_sm89();
         }else{
             configs = getOptimalKernelConfigs_SW_default();
         }
