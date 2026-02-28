@@ -220,7 +220,14 @@ namespace cudasw4{
         const bool allowDPX = shouldEnableDPXKernelsSW();
 
         std::vector<SmithWatermanKernelConfig> configs;
-        
+
+        // FIX for MACA/C550: MACA reports ccMajor=10 but C550 is actually sm80-equivalent
+        // C550 does not support DPX instructions, so we must use non-DPX configs
+        // Using sm75 (most conservative) for maximum compatibility
+        #if defined(__MACACC__)
+        configs = getOptimalKernelConfigs_SW_sm75();
+        #else
+        // Original NVIDIA CUDA logic
         if(ccMajor == 7){
             configs = getOptimalKernelConfigs_SW_sm75();
         }else if(ccMajor == 8 && ccMinor >= 9){
@@ -234,6 +241,7 @@ namespace cudasw4{
         }else{
             configs = getOptimalKernelConfigs_SW_default();
         }
+        #endif
 
         return configs;
     }
